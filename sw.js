@@ -503,6 +503,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cachedShell = await getCachedAppShell();
+        if (
+          cachedShell &&
+          typeof self !== 'undefined' &&
+          self.navigator &&
+          self.navigator.onLine === false
+        ) {
+          return cachedShell;
+        }
+
         const networkPromise = fetch(event.request)
           .then((response) => {
             if (response && response.ok && response.status === 200) {
