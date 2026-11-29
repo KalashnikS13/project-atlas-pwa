@@ -1,6 +1,6 @@
 /**
- * Service Worker for Project Atlas PWA (v10)
- * - Cache namespaces: `atlas-static-v10`, `atlas-api-v6`, `atlas-meta-v1`
+ * Service Worker for Project Atlas PWA (v11)
+ * - Cache namespaces: `atlas-static-v11`, `atlas-api-v6`, `atlas-meta-v1`
  * - Controlled updates via `SKIP_WAITING` + UpdateToast UI
  * - Pre-cached App Shell with guaranteed offline Navigation Fallback (`index.html`), Network-First Drive reads, SWR assets
  * - Bypass for OAuth/Firebase Auth endpoints and non-GET mutations
@@ -9,7 +9,7 @@
  * - Push Notification & notification click focus handling
  */
 
-const STATIC_CACHE_NAME = 'atlas-static-v10';
+const STATIC_CACHE_NAME = 'atlas-static-v11';
 const API_CACHE_NAME = 'atlas-api-v6';
 const META_CACHE_NAME = 'atlas-meta-v1';
 
@@ -24,13 +24,17 @@ const resolveScopedUrl = (relativePath) => new URL(relativePath, self.registrati
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './manifest.json',
   './manifest.json?v=2',
   './logo.jpg',
   './logo.svg',
+  './icon.svg',
   './icon.svg?v=2',
   './apple-touch-icon.png',
   './apple-touch-icon.png?v=2',
+  './pwa-192x192.png',
   './pwa-192x192.png?v=2',
+  './pwa-512x512.png',
   './pwa-512x512.png?v=2'
 ];
 
@@ -89,7 +93,10 @@ self.addEventListener('message', (event) => {
   if (!event.data || typeof event.data !== 'object') return;
 
   if (event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+    const skipResult = self.skipWaiting();
+    if (typeof event.waitUntil === 'function' && skipResult && typeof skipResult.then === 'function') {
+      event.waitUntil(skipResult);
+    }
     return;
   }
 
@@ -497,9 +504,38 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // A. SPA Navigation: Network-First with guaranteed cached `index.html` Navigation Fallback
+  // A. SPA Navigation: Network-First (2500ms timeout) with guaranteed cached `index.html` fallback
   if (event.request.mode === 'navigate' || event.request.destination === 'document') {
     const indexShellUrl = resolveScopedUrl('./index.html');
+    const NAVIGATION_TIMEOUT_MS = 2500;
+
+    let cacheUpdatePromise = Promise.resolve();
+    const networkPromise = (async () => {
+      if (
+        typeof self !== 'undefined' &&
+        self.navigator &&
+        self.navigator.onLine === false
+      ) {
+        return null;
+      }
+
+      try {
+        const response = await fetch(event.request);
+        if (response && response.ok && response.status === 200) {
+          const clone = response.clone();
+          cacheUpdatePromise = caches
+            .open(STATIC_CACHE_NAME)
+            .then((cache) => cache.put(indexShellUrl, clone))
+            .catch(() => {});
+        }
+        return response;
+      } catch {
+        return null;
+      }
+    })();
+
+    event.waitUntil(networkPromise.then(() => cacheUpdatePromise));
+
     event.respondWith(
       (async () => {
         const cachedShell = await getCachedAppShell();
@@ -512,26 +548,19 @@ self.addEventListener('fetch', (event) => {
           return cachedShell;
         }
 
-        const networkPromise = fetch(event.request)
-          .then((response) => {
-            if (response && response.ok && response.status === 200) {
-              const clone = response.clone();
-              event.waitUntil(
-                caches.open(STATIC_CACHE_NAME).then((cache) => cache.put(indexShellUrl, clone))
-              );
-            }
-            return response;
-          })
-          .catch(() => null);
-
         if (cachedShell) {
-          event.waitUntil(networkPromise);
-          const timedNetwork = await Promise.race([
-            networkPromise,
-            new Promise((resolve) => setTimeout(() => resolve(null), 2500))
-          ]);
-          if (timedNetwork && timedNetwork.ok) {
-            return timedNetwork;
+          let timeoutId;
+          const timeoutPromise = new Promise((resolve) => {
+            timeoutId = setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS);
+          });
+
+          try {
+            const timedNetwork = await Promise.race([networkPromise, timeoutPromise]);
+            if (timedNetwork && timedNetwork.ok) {
+              return timedNetwork;
+            }
+          } finally {
+            clearTimeout(timeoutId);
           }
           return cachedShell;
         }
