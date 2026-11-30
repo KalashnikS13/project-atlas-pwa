@@ -1,6 +1,6 @@
 /**
- * Service Worker for Project Atlas PWA (v11)
- * - Cache namespaces: `atlas-static-v11`, `atlas-api-v6`, `atlas-meta-v1`
+ * Service Worker for Project Atlas PWA (v12)
+ * - Cache namespaces: `atlas-static-v12`, `atlas-api-v6`, `atlas-meta-v1`
  * - Controlled updates via `SKIP_WAITING` + UpdateToast UI
  * - Pre-cached App Shell with guaranteed offline Navigation Fallback (`index.html`), Network-First Drive reads, SWR assets
  * - Bypass for OAuth/Firebase Auth endpoints and non-GET mutations
@@ -9,7 +9,7 @@
  * - Push Notification & notification click focus handling
  */
 
-const STATIC_CACHE_NAME = 'atlas-static-v11';
+const STATIC_CACHE_NAME = 'atlas-static-v12';
 const API_CACHE_NAME = 'atlas-api-v6';
 const META_CACHE_NAME = 'atlas-meta-v1';
 
@@ -501,6 +501,11 @@ self.addEventListener('fetch', (event) => {
 
   // Never intercept Firebase Auth or Google OAuth endpoints
   if (AUTH_BYPASS_HOSTS.some((host) => url.hostname.includes(host))) {
+    return;
+  }
+
+  // Never intercept downloadable archive files (e.g., /dist.zip)
+  if (url.pathname.toLowerCase().endsWith('.zip')) {
     return;
   }
 
