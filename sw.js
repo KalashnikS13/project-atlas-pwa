@@ -25,17 +25,17 @@ const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=2',
+  './manifest.json?v=12',
   './logo.jpg',
   './logo.svg',
   './icon.svg',
-  './icon.svg?v=2',
+  './icon.svg?v=12',
   './apple-touch-icon.png',
-  './apple-touch-icon.png?v=2',
+  './apple-touch-icon.png?v=12',
   './pwa-192x192.png',
-  './pwa-192x192.png?v=2',
+  './pwa-192x192.png?v=12',
   './pwa-512x512.png',
-  './pwa-512x512.png?v=2'
+  './pwa-512x512.png?v=12'
 ];
 
 const MAX_API_ENTRIES = 50;
