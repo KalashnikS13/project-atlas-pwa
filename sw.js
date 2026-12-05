@@ -38,7 +38,7 @@ const STATIC_ASSETS = [
   './pwa-512x512.png?v=12'
 ];
 
-// Populated automatically by Vite build (`atlasSwPrecachePlugin`) with hashed `./assets/*.js` & `./assets/*.css` bundles
+// Populated automatically by Vite build (`atlasSwPrecachePlugin`) with hashed `./assets/*.js`, `./assets/*.css` & `./assets/*.woff2` font bundles
 const GENERATED_BUILD_ASSETS = [
   "./apple-touch-icon.png",
   "./assets/aistudio/_________________1__26d2c763.jpg",
@@ -46,10 +46,18 @@ const GENERATED_BUILD_ASSETS = [
   "./assets/aistudio/pwa-192x192_9e3f2dd3.png",
   "./assets/aistudio/pwa-512x512_32cf502e.png",
   "./assets/crypto.worker-BqL56vhn.js",
-  "./assets/index-BIxpwgtb.js",
-  "./assets/index-D399k4Rq.css",
-  "./assets/index.es-CLxHAPj8.js",
+  "./assets/index-8zQk5P9T.js",
+  "./assets/index-yQwcUdMi.css",
+  "./assets/index.es-VGrPRqof.js",
+  "./assets/jetbrains-mono-cyrillic-Buze_B52.woff2",
+  "./assets/jetbrains-mono-greek-D3oMJlXt.woff2",
+  "./assets/jetbrains-mono-latin-6fWv1k7M.woff2",
+  "./assets/jetbrains-mono-latin-ext-DIC32ArD.woff2",
+  "./assets/jetbrains-mono-vietnamese-BehTv68k.woff2",
   "./assets/logo-BsJHn19y.jpg",
+  "./assets/plus-jakarta-sans-latin-eXO_dkmS.woff2",
+  "./assets/plus-jakarta-sans-latin-ext-DmpS2jIq.woff2",
+  "./assets/plus-jakarta-sans-vietnamese-qRpaaN48.woff2",
   "./assets/purify.es-BKvm9NlY.js",
   "./icon.svg",
   "./index.html",
@@ -98,7 +106,7 @@ function extractShellAssetUrls(htmlText) {
       if (
         resolved.origin === self.location.origin &&
         !resolved.pathname.toLowerCase().endsWith('.zip') &&
-        /\.(js|mjs|css|json|svg|png|jpg|jpeg|webp|woff2?)$/i.test(resolved.pathname)
+        /\.(js|mjs|css|json|svg|png|jpg|jpeg|webp|woff2|woff)$/i.test(resolved.pathname)
       ) {
         urls.add(resolved.href);
       }
