@@ -1,20 +1,22 @@
 /**
- * Service Worker for Project Atlas PWA (v12)
- * - Cache namespaces: `atlas-static-v12`, `atlas-api-v6`, `atlas-meta-v1`
+ * Service Worker for Project Atlas PWA (v13)
+ * - Cache namespaces: `atlas-static-v13`, `atlas-api-v6`, `atlas-meta-v1`
  * - Controlled updates via `SKIP_WAITING` + UpdateToast UI
- * - Pre-cached App Shell with guaranteed offline Navigation Fallback (`index.html`), Network-First Drive reads, SWR assets
- * - Bypass for OAuth/Firebase Auth endpoints and non-GET mutations
+ * - Network-First Navigation (`./index.html`) with 2500ms AbortController timeout ("lie-fi" protection) + Cache-First Static Assets
+ * - Bypass for Google OAuth endpoints (`AUTH_BYPASS_HOSTS`) and non-GET mutations
  * - Chromium Background Sync (`sync-offline-mutations`)
- * - Web Periodic Background Sync (`atlas-business-day-audit`) backed by `AtlasOfflineDB` (Dexie v4)
+ * - Web Periodic Background Sync (`atlas-business-day-audit`) backed by `AtlasOfflineDB` (Dexie v5 / native IDB v50)
  * - Push Notification & notification click focus handling
  */
 
-const STATIC_CACHE_NAME = 'atlas-static-v12';
+const STATIC_CACHE_NAME = 'atlas-static-v13';
 const API_CACHE_NAME = 'atlas-api-v6';
 const META_CACHE_NAME = 'atlas-meta-v1';
 
+const NAVIGATION_NETWORK_TIMEOUT_MS = 2500;
+
 const ATLAS_IDB_NAME = 'AtlasOfflineDB';
-const ATLAS_IDB_SCHEMA_VERSION = 4; // Dexie v4 stores native IDB version = 40
+const ATLAS_IDB_SCHEMA_VERSION = 5; // Dexie v5 stores native IDB version = 50
 
 const SW_CONFIG_REQUEST = '/__atlas_sw_config__';
 const SW_AUDIT_STATE_REQUEST = '/__atlas_periodic_audit__';
@@ -45,10 +47,10 @@ const GENERATED_BUILD_ASSETS = [
   "./assets/aistudio/apple-touch-icon_2af2d171.png",
   "./assets/aistudio/pwa-192x192_9e3f2dd3.png",
   "./assets/aistudio/pwa-512x512_32cf502e.png",
-  "./assets/crypto.worker-BqL56vhn.js",
-  "./assets/index-8zQk5P9T.js",
-  "./assets/index-yQwcUdMi.css",
-  "./assets/index.es-VGrPRqof.js",
+  "./assets/crypto.worker-Cjm2w8gH.js",
+  "./assets/index-C1HC5NRd.css",
+  "./assets/index-iTFch6fv.js",
+  "./assets/index.es-CeGCFsod.js",
   "./assets/jetbrains-mono-cyrillic-Buze_B52.woff2",
   "./assets/jetbrains-mono-greek-D3oMJlXt.woff2",
   "./assets/jetbrains-mono-latin-6fWv1k7M.woff2",
@@ -75,10 +77,7 @@ const MAX_OPAQUE_ENTRIES = 15;
 const AUTH_BYPASS_HOSTS = [
   'accounts.google.com',
   'apis.google.com',
-  'oauth2.googleapis.com',
-  'identitytoolkit.googleapis.com',
-  'securetoken.googleapis.com',
-  'firebaseinstallations.googleapis.com'
+  'oauth2.googleapis.com'
 ];
 
 const EMPTY_ROLLOVER_SUMMARY = Object.freeze({
@@ -157,7 +156,7 @@ async function precacheStaticBundle() {
         }
       } catch (err) {
         if (criticalSet.has(url)) {
-          console.warn('[SW v12] Critical precache warning for', url, err);
+          console.warn('[SW v13] Critical precache warning for', url, err);
         }
       }
     })
@@ -355,7 +354,11 @@ async function resolveExistingAtlasDbVersion() {
       if (!match || !match.version) {
         return false; // Database does not exist yet; do not create an empty placeholder
       }
-      return Math.max(ATLAS_IDB_SCHEMA_VERSION * 10, Number(match.version) || 0);
+      const existingVersion = Number(match.version) || 0;
+      const expectedNativeVersion = ATLAS_IDB_SCHEMA_VERSION * 10; // Dexie v5 -> 50
+      return existingVersion > 0 && existingVersion < expectedNativeVersion
+        ? existingVersion
+        : Math.max(expectedNativeVersion, existingVersion);
     } catch {
       return undefined; // Fall through to safe open without explicit version
     }
@@ -394,9 +397,9 @@ async function inspectIndexedDbRollover(businessDate) {
       return;
     }
 
-    // Never allow Service Worker to initialize or mutate an uncreated database schema
-    request.onupgradeneeded = (event) => {
-      if (event.oldVersion === 0 && request.transaction) {
+    // Strictly abort any accidental DB creation or schema upgrade from inside Service Worker
+    request.onupgradeneeded = () => {
+      if (request.transaction) {
         try {
           request.transaction.abort();
         } catch {
@@ -416,7 +419,7 @@ async function inspectIndexedDbRollover(businessDate) {
     request.onsuccess = () => {
       const db = request.result;
       try {
-        // Dexie v4 (`AtlasOfflineDB`) uses `contracts` & `execution_logs`; keep alias fallback for safety
+        // Dexie v5 (`AtlasOfflineDB` native v50) uses `contracts` & `execution_logs`; keep alias fallback
         const contractsStoreName = db.objectStoreNames.contains('contracts')
           ? 'contracts'
           : db.objectStoreNames.contains('agreements')
@@ -583,12 +586,12 @@ async function trimCache(cacheName, maxItems) {
       }
     }
   } catch (err) {
-    console.warn('[SW v12] trimCache warning:', err);
+    console.warn('[SW v13] trimCache warning:', err);
   }
 }
 
 // ----------------------------------------------------------------------------
-// 4. Fetch Strategies (Cache-First with Network Fallback for App Shell & Static)
+// 4. Fetch Strategies (Network-First + 2.5s Timeout for Navigation; Cache-First Static)
 // ----------------------------------------------------------------------------
 
 async function getCachedAppShell() {
@@ -623,66 +626,99 @@ async function matchStaticAssetFromCache(request) {
   return caches.match(request, { ignoreSearch: true });
 }
 
+async function handleNavigationNetworkFirst(event) {
+  const indexShellUrl = resolveScopedUrl('./index.html');
+  const isOffline =
+    typeof self !== 'undefined' &&
+    self.navigator &&
+    self.navigator.onLine === false;
+
+  if (isOffline) {
+    return (await getCachedAppShell()) || Response.error();
+  }
+
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timeoutId = null;
+  let timedOut = false;
+
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      if (controller) {
+        try {
+          controller.abort();
+        } catch {
+          // Ignore abort failures in constrained runtimes
+        }
+      }
+      reject(new Error('NAVIGATION_NETWORK_TIMEOUT'));
+    }, NAVIGATION_NETWORK_TIMEOUT_MS);
+  });
+
+  const fetchPromise = (
+    controller
+      ? fetch(event.request, { signal: controller.signal })
+      : fetch(event.request)
+  );
+  // Prevent unhandled rejection if timeout settles Promise.race before fetch rejects
+  fetchPromise.catch(() => undefined);
+
+  try {
+    const networkResponse = await Promise.race([fetchPromise, timeoutPromise]);
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+
+    if (!timedOut && networkResponse && networkResponse.ok && networkResponse.status === 200) {
+      const responseClone = networkResponse.clone();
+      const cacheUpdatePromise = caches
+        .open(STATIC_CACHE_NAME)
+        .then((cache) => cache.put(indexShellUrl, responseClone))
+        .catch(() => undefined);
+
+      if (typeof event.waitUntil === 'function') {
+        event.waitUntil(cacheUpdatePromise);
+      } else {
+        await cacheUpdatePromise;
+      }
+      return networkResponse;
+    }
+
+    if (networkResponse && networkResponse.type === 'opaqueredirect') {
+      return networkResponse;
+    }
+
+    const cachedFallback = await getCachedAppShell();
+    return cachedFallback || networkResponse || Response.error();
+  } catch {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+    return (await getCachedAppShell()) || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Never intercept Firebase Auth or Google OAuth endpoints
+  // Never intercept Google OAuth endpoints
   if (AUTH_BYPASS_HOSTS.some((host) => url.hostname.includes(host))) {
     return;
   }
 
-  // Never intercept downloadable archive files (e.g., /dist.zip)
+  // Never intercept downloadable archive files (.zip)
   if (url.pathname.toLowerCase().endsWith('.zip')) {
     return;
   }
 
-  // A. SPA Navigation: Cache-First with instant offline `index.html` delivery from `atlas-static-v12` + Network Fallback
+  // A. SPA Navigation: Network-First with 2500ms AbortController timeout ("lie-fi" protection) -> offline `./index.html` fallback
   if (event.request.mode === 'navigate' || event.request.destination === 'document') {
-    const indexShellUrl = resolveScopedUrl('./index.html');
-
-    event.respondWith(
-      (async () => {
-        const cachedShell = await getCachedAppShell();
-        const isOffline =
-          typeof self !== 'undefined' &&
-          self.navigator &&
-          self.navigator.onLine === false;
-
-        if (cachedShell) {
-          if (!isOffline) {
-            event.waitUntil(
-              fetch(event.request)
-                .then(async (response) => {
-                  if (response && response.ok && response.status === 200) {
-                    const cache = await caches.open(STATIC_CACHE_NAME);
-                    await cache.put(indexShellUrl, response.clone());
-                  }
-                })
-                .catch(() => undefined)
-            );
-          }
-          return cachedShell;
-        }
-
-        if (!isOffline) {
-          try {
-            const networkResponse = await fetch(event.request);
-            if (networkResponse && networkResponse.ok && networkResponse.status === 200) {
-              const cache = await caches.open(STATIC_CACHE_NAME);
-              await cache.put(indexShellUrl, networkResponse.clone());
-            }
-            return networkResponse;
-          } catch {
-            // Fall through to cached shell check or Response.error()
-          }
-        }
-
-        return (await getCachedAppShell()) || Response.error();
-      })()
-    );
+    event.respondWith(handleNavigationNetworkFirst(event));
     return;
   }
 
@@ -716,7 +752,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. Static Assets & App Shell Bundles: Cache-First with Network Fallback (`atlas-static-v12`)
+  // C. Static Assets & App Shell Bundles: Cache-First with Network Fallback (`atlas-static-v13`)
   event.respondWith(
     (async () => {
       const cachedResponse = await matchStaticAssetFromCache(event.request);
