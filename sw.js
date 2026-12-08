@@ -43,14 +43,22 @@ const STATIC_ASSETS = [
 // Populated automatically by Vite build (`atlasSwPrecachePlugin`) with hashed `./assets/*.js`, `./assets/*.css` & `./assets/*.woff2` font bundles
 const GENERATED_BUILD_ASSETS = [
   "./apple-touch-icon.png",
+  "./assets/BackupSelfTestModal-DYnRzuWK.js",
+  "./assets/E2EEUnlockModal-pm1z04c-.js",
+  "./assets/FrictionLockModal-DVGxsl5d.js",
+  "./assets/OneDayGraceModal-DmJtBXWu.js",
+  "./assets/PinModal-_9uI5GOT.js",
+  "./assets/QuickInsightModal-C-gVBjD9.js",
+  "./assets/SupplementaryAgreementModal-RNsE9E_Z.js",
+  "./assets/SupportModal-BDCrhjUo.js",
   "./assets/aistudio/_________________1__26d2c763.jpg",
   "./assets/aistudio/apple-touch-icon_2af2d171.png",
   "./assets/aistudio/pwa-192x192_9e3f2dd3.png",
   "./assets/aistudio/pwa-512x512_32cf502e.png",
-  "./assets/crypto.worker-Cjm2w8gH.js",
-  "./assets/index-C1HC5NRd.css",
-  "./assets/index-iTFch6fv.js",
-  "./assets/index.es-CeGCFsod.js",
+  "./assets/crypto.worker-Dkfw_hcC.js",
+  "./assets/index-BVnxy4lD.css",
+  "./assets/index-OctLejhu.js",
+  "./assets/index.es-DHZPm10n.js",
   "./assets/jetbrains-mono-cyrillic-Buze_B52.woff2",
   "./assets/jetbrains-mono-greek-D3oMJlXt.woff2",
   "./assets/jetbrains-mono-latin-6fWv1k7M.woff2",
@@ -599,16 +607,22 @@ async function getCachedAppShell() {
   const rootShellUrl = resolveScopedUrl('./');
   try {
     const staticCache = await caches.open(STATIC_CACHE_NAME);
-    const cachedIndex = await staticCache.match(indexShellUrl, { ignoreSearch: true });
+    const cachedIndex = await staticCache.match(indexShellUrl, {
+      ignoreSearch: true,
+      ignoreVary: true
+    });
     if (cachedIndex) return cachedIndex;
-    const cachedRoot = await staticCache.match(rootShellUrl, { ignoreSearch: true });
+    const cachedRoot = await staticCache.match(rootShellUrl, {
+      ignoreSearch: true,
+      ignoreVary: true
+    });
     if (cachedRoot) return cachedRoot;
   } catch {
     // Fallback to global cache match below
   }
-  const anyIndex = await caches.match(indexShellUrl, { ignoreSearch: true });
+  const anyIndex = await caches.match(indexShellUrl, { ignoreSearch: true, ignoreVary: true });
   if (anyIndex) return anyIndex;
-  return caches.match(rootShellUrl, { ignoreSearch: true });
+  return caches.match(rootShellUrl, { ignoreSearch: true, ignoreVary: true });
 }
 
 async function matchStaticAssetFromCache(request) {
@@ -616,14 +630,17 @@ async function matchStaticAssetFromCache(request) {
     const staticCache = await caches.open(STATIC_CACHE_NAME);
     const exactMatch = await staticCache.match(request);
     if (exactMatch) return exactMatch;
-    const relaxedMatch = await staticCache.match(request, { ignoreSearch: true });
+    const relaxedMatch = await staticCache.match(request, {
+      ignoreSearch: true,
+      ignoreVary: true
+    });
     if (relaxedMatch) return relaxedMatch;
   } catch {
     // Fallback to global caches.match
   }
   const globalExact = await caches.match(request);
   if (globalExact) return globalExact;
-  return caches.match(request, { ignoreSearch: true });
+  return caches.match(request, { ignoreSearch: true, ignoreVary: true });
 }
 
 async function handleNavigationNetworkFirst(event) {
