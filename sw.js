@@ -1,22 +1,22 @@
 /**
- * Service Worker for Project Atlas PWA (v13)
- * - Cache namespaces: `atlas-static-v13`, `atlas-api-v6`, `atlas-meta-v1`
+ * Service Worker for Project Atlas PWA (v14)
+ * - Cache namespaces: `atlas-static-v14`, `atlas-api-v6`, `atlas-meta-v1`
  * - Controlled updates via `SKIP_WAITING` + UpdateToast UI
  * - Network-First Navigation (`./index.html`) with 2500ms AbortController timeout ("lie-fi" protection) + Cache-First Static Assets
  * - Bypass for Google OAuth endpoints (`AUTH_BYPASS_HOSTS`) and non-GET mutations
  * - Chromium Background Sync (`sync-offline-mutations`)
- * - Web Periodic Background Sync (`atlas-business-day-audit`) backed by `AtlasOfflineDB` (Dexie v5 / native IDB v50)
+ * - Web Periodic Background Sync (`atlas-business-day-audit`) backed by `AtlasOfflineDB` (Dexie v6 / native IDB v60)
  * - Push Notification & notification click focus handling
  */
 
-const STATIC_CACHE_NAME = 'atlas-static-v13';
+const STATIC_CACHE_NAME = 'atlas-static-v14';
 const API_CACHE_NAME = 'atlas-api-v6';
 const META_CACHE_NAME = 'atlas-meta-v1';
 
 const NAVIGATION_NETWORK_TIMEOUT_MS = 2500;
 
 const ATLAS_IDB_NAME = 'AtlasOfflineDB';
-const ATLAS_IDB_SCHEMA_VERSION = 5; // Dexie v5 stores native IDB version = 50
+const ATLAS_IDB_SCHEMA_VERSION = 6; // Dexie v6 stores native IDB version = 60
 
 const SW_CONFIG_REQUEST = '/__atlas_sw_config__';
 const SW_AUDIT_STATE_REQUEST = '/__atlas_periodic_audit__';
@@ -43,22 +43,23 @@ const STATIC_ASSETS = [
 // Populated automatically by Vite build (`atlasSwPrecachePlugin`) with hashed `./assets/*.js`, `./assets/*.css` & `./assets/*.woff2` font bundles
 const GENERATED_BUILD_ASSETS = [
   "./apple-touch-icon.png",
-  "./assets/BackupSelfTestModal-DYnRzuWK.js",
-  "./assets/E2EEUnlockModal-pm1z04c-.js",
-  "./assets/FrictionLockModal-DVGxsl5d.js",
-  "./assets/OneDayGraceModal-DmJtBXWu.js",
-  "./assets/PinModal-_9uI5GOT.js",
-  "./assets/QuickInsightModal-C-gVBjD9.js",
-  "./assets/SupplementaryAgreementModal-RNsE9E_Z.js",
-  "./assets/SupportModal-BDCrhjUo.js",
+  "./assets/BackupSelfTestModal-DpDru6vo.js",
+  "./assets/CrisisFreezeModal-CP5k2gJu.js",
+  "./assets/E2EEUnlockModal-DFVjSxq5.js",
+  "./assets/FrictionLockModal-DiyH9hIe.js",
+  "./assets/OneDayGraceModal-Blm0v8a_.js",
+  "./assets/PinModal-D0epxCPr.js",
+  "./assets/QuickInsightModal-C-va7Y6a.js",
+  "./assets/SupplementaryAgreementModal-BA4GUhJj.js",
+  "./assets/SupportModal-r0rHBHhA.js",
   "./assets/aistudio/_________________1__26d2c763.jpg",
   "./assets/aistudio/apple-touch-icon_2af2d171.png",
   "./assets/aistudio/pwa-192x192_9e3f2dd3.png",
   "./assets/aistudio/pwa-512x512_32cf502e.png",
-  "./assets/crypto.worker-Dkfw_hcC.js",
-  "./assets/index-BVnxy4lD.css",
-  "./assets/index-OctLejhu.js",
-  "./assets/index.es-DHZPm10n.js",
+  "./assets/crypto.worker-iYUVc-QK.js",
+  "./assets/index-aFMRzJd7.js",
+  "./assets/index-hJZXlflC.css",
+  "./assets/index.es-KawyLpwM.js",
   "./assets/jetbrains-mono-cyrillic-Buze_B52.woff2",
   "./assets/jetbrains-mono-greek-D3oMJlXt.woff2",
   "./assets/jetbrains-mono-latin-6fWv1k7M.woff2",
@@ -68,7 +69,7 @@ const GENERATED_BUILD_ASSETS = [
   "./assets/plus-jakarta-sans-latin-eXO_dkmS.woff2",
   "./assets/plus-jakarta-sans-latin-ext-DmpS2jIq.woff2",
   "./assets/plus-jakarta-sans-vietnamese-qRpaaN48.woff2",
-  "./assets/purify.es-BKvm9NlY.js",
+  "./assets/purify.es-DVnfmSz6.js",
   "./icon.svg",
   "./index.html",
   "./logo.jpg",
@@ -164,7 +165,7 @@ async function precacheStaticBundle() {
         }
       } catch (err) {
         if (criticalSet.has(url)) {
-          console.warn('[SW v13] Critical precache warning for', url, err);
+          console.warn('[SW v14] Critical precache warning for', url, err);
         }
       }
     })
@@ -184,9 +185,10 @@ self.addEventListener('activate', (event) => {
           cacheNames
             .filter(
               (name) =>
-                name !== STATIC_CACHE_NAME &&
-                name !== API_CACHE_NAME &&
-                name !== META_CACHE_NAME
+                name === 'atlas-static-v13' ||
+                (name !== STATIC_CACHE_NAME &&
+                  name !== API_CACHE_NAME &&
+                  name !== META_CACHE_NAME)
             )
             .map((name) => caches.delete(name))
         )
@@ -363,7 +365,7 @@ async function resolveExistingAtlasDbVersion() {
         return false; // Database does not exist yet; do not create an empty placeholder
       }
       const existingVersion = Number(match.version) || 0;
-      const expectedNativeVersion = ATLAS_IDB_SCHEMA_VERSION * 10; // Dexie v5 -> 50
+      const expectedNativeVersion = ATLAS_IDB_SCHEMA_VERSION * 10; // Dexie v6 -> 60
       return existingVersion > 0 && existingVersion < expectedNativeVersion
         ? existingVersion
         : Math.max(expectedNativeVersion, existingVersion);
@@ -427,7 +429,7 @@ async function inspectIndexedDbRollover(businessDate) {
     request.onsuccess = () => {
       const db = request.result;
       try {
-        // Dexie v5 (`AtlasOfflineDB` native v50) uses `contracts` & `execution_logs`; keep alias fallback
+        // Dexie v6 (`AtlasOfflineDB` native v60) uses `contracts` & `execution_logs`; keep alias fallback
         const contractsStoreName = db.objectStoreNames.contains('contracts')
           ? 'contracts'
           : db.objectStoreNames.contains('agreements')
@@ -449,6 +451,26 @@ async function inspectIndexedDbRollover(businessDate) {
         const contractsReq = tx.objectStore(contractsStoreName).getAll();
         const logsReq = tx.objectStore(logsStoreName).getAll();
 
+        const isContractScheduledForDatePure = (contract, targetDateStr) => {
+          const cadence = contract && contract.cadence ? contract.cadence : 'daily';
+          const targetNorm = normalizeDatePure(targetDateStr);
+          const anchorNorm = normalizeDatePure(
+            (contract && contract.anchorDate) || (contract && contract.created_at) || ''
+          );
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(targetNorm)) return false;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(anchorNorm)) return cadence === 'daily';
+          const tParts = targetNorm.split('-').map(Number);
+          const aParts = anchorNorm.split('-').map(Number);
+          const tMs = Date.UTC(tParts[0], tParts[1] - 1, tParts[2]);
+          const aMs = Date.UTC(aParts[0], aParts[1] - 1, aParts[2]);
+          const diffDays = Math.floor((tMs - aMs) / 86400000);
+          if (diffDays < 0) return false;
+          if (cadence === 'every_2_days') return diffDays % 2 === 0;
+          if (cadence === 'every_4_days') return diffDays % 4 === 0;
+          if (cadence === 'weekly') return diffDays % 7 === 0;
+          return true;
+        };
+
         tx.oncomplete = () => {
           const contracts = Array.isArray(contractsReq.result) ? contractsReq.result : [];
           const logs = Array.isArray(logsReq.result) ? logsReq.result : [];
@@ -467,13 +489,17 @@ async function inspectIndexedDbRollover(businessDate) {
           let pendingTodayCount = 0;
 
           for (const contract of activeContracts) {
-            const createdDate = normalizeDatePure(contract.created_at);
-            if (!logsByContractDate.has(`${contract.contract_id}::${businessDate}`)) {
+            const createdDate = normalizeDatePure(contract.anchorDate || contract.created_at);
+            if (
+              isContractScheduledForDatePure(contract, businessDate) &&
+              !logsByContractDate.has(`${contract.contract_id}::${businessDate}`)
+            ) {
               pendingTodayCount += 1;
             }
             if (
               createdDate &&
               createdDate <= yesterdayStr &&
+              isContractScheduledForDatePure(contract, yesterdayStr) &&
               !logsByContractDate.has(`${contract.contract_id}::${yesterdayStr}`)
             ) {
               missedYesterdayCount += 1;
@@ -594,7 +620,7 @@ async function trimCache(cacheName, maxItems) {
       }
     }
   } catch (err) {
-    console.warn('[SW v13] trimCache warning:', err);
+    console.warn('[SW v14] trimCache warning:', err);
   }
 }
 
@@ -756,7 +782,7 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(async () => {
-          const cached = await caches.match(event.request);
+          const cached = await caches.match(event.request, { ignoreVary: true });
           return (
             cached ||
             new Response(JSON.stringify({ error: 'OFFLINE' }), {
@@ -769,7 +795,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. Static Assets & App Shell Bundles: Cache-First with Network Fallback (`atlas-static-v13`)
+  // C. Static Assets & App Shell Bundles: Cache-First with Network Fallback (`atlas-static-v14`)
   event.respondWith(
     (async () => {
       const cachedResponse = await matchStaticAssetFromCache(event.request);
