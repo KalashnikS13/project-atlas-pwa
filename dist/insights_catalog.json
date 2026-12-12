@@ -1,0 +1,418 @@
+[
+  {
+    "id": "ins-neuro-dopamine-baseline",
+    "category": "neurobiology",
+    "contextTags": ["physical", "mental"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Рівновага дофаміну та зусилля без нагороди",
+        "body": "Коли ви починаєте складну сесію без зовнішніх стимулів і відкладаєте швидку нагороду на після завершення, тонічний рівень дофаміну зростає поступово і не створює наступного спаду мотивації.",
+        "actionPrompt": "Перед стартом сьогоднішньої практики вимкніть музику та повідомлення на перші 10 хвилин.",
+        "source": "Нейробіологія мотивації"
+      },
+      "en": {
+        "title": "Dopamine Baseline and Friction-First Effort",
+        "body": "Starting demanding effort without external stimulation and deferring reward until completion keeps tonic dopamine steady instead of triggering a steep post-effort crash.",
+        "actionPrompt": "For today's first 10 minutes of practice, silence alerts and skip background audio.",
+        "source": "Behavioral Neurobiology"
+      },
+      "de": {
+        "title": "Dopamin-Basislinie und Anstrengung vor Belohnung",
+        "body": "Wer eine fordernde Einheit ohne äußere Reize beginnt und die Belohnung bewusst nach hinten verlagert, stabilisiert das tonische Dopamin und vermeidet den anschließenden Einbruch.",
+        "actionPrompt": "Schalten Sie in den ersten 10 Minuten der heutigen Übung Benachrichtigungen und Musik ab.",
+        "source": "Verhaltensneurobiologie"
+      }
+    }
+  },
+  {
+    "id": "ins-neuro-myelin-cadence",
+    "category": "neurobiology",
+    "contextTags": ["physical", "experimental_start"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Мієлінізація через повторюваний цикл",
+        "body": "Нервовий шлях зміцнюється не від одного героїчного ривка, а від передбачуваного ритму сигнал–дія. Кожне спокійне повторення без пропусків знижує поріг опору префронтальної кори.",
+        "actionPrompt": "Зафіксуйте точну дію першої хвилини — вона запускає ланцюг звички незалежно від настрою.",
+        "source": "Синаптична пластичність"
+      },
+      "en": {
+        "title": "Myelination Through Predictable Cadence",
+        "body": "Neural circuits strengthen not from one heroic burst, but from a steady cue-action rhythm. Each calm repetition reduces prefrontal friction on the next scheduled day.",
+        "actionPrompt": "Lock in a concrete 60-second opening step that starts your routine regardless of mood.",
+        "source": "Synaptic Plasticity"
+      },
+      "de": {
+        "title": "Myelinisierung durch verlässlichen Rhythmus",
+        "body": "Nervenbahnen festigen sich nicht durch einzelne Kraftakte, sondern durch einen planbaren Reiz-Handlungs-Takt. Jede ruhige Wiederholung senkt die Startreibung beim nächsten Termin.",
+        "actionPrompt": "Legen Sie einen klaren 60-Sekunden-Einstieg fest, der unabhängig von der Tagesform startet.",
+        "source": "Synaptische Plastizität"
+      }
+    }
+  },
+  {
+    "id": "ins-neuro-limbic-friction",
+    "category": "neurobiology",
+    "contextTags": ["mental", "experimental_start"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Подолання лімбічного опору на старті",
+        "body": "Перші три дні нової угоди супроводжуються піковим лімбічним тертям — мозок сприймає нову норму як зайві витрати енергії. Головне завдання старту — не досконалість обсягу, а збереження ритму.",
+        "actionPrompt": "Оцініть сьогоднішній бар'єр входу за шкалою від 1 до 5 і спростіть перший крок удвічі.",
+        "source": "Когнітивна регуляція"
+      },
+      "en": {
+        "title": "Crossing Early Limbic Friction",
+        "body": "The opening three days of a new commitment trigger peak limbic resistance because the brain treats new structure as excess energy cost. Early success comes from keeping the rhythm, not chasing peak volume.",
+        "actionPrompt": "Rate today's entry friction from 1 to 5 and halve the setup needed to begin.",
+        "source": "Cognitive Regulation"
+      },
+      "de": {
+        "title": "Frühe limbische Reibung überwinden",
+        "body": "In den ersten drei Tagen einer neuen Vereinbarung meldet das limbische System erhöhten Widerstand, weil neue Struktur zunächst Energie bindet. Entscheidend ist zu Beginn der Takt, nicht das Maximalvolumen.",
+        "actionPrompt": "Bewerten Sie die heutige Einstiegshürde von 1 bis 5 und halbieren Sie die Vorbereitungszeit.",
+        "source": "Kognitive Regulation"
+      }
+    }
+  },
+  {
+    "id": "ins-neuro-amygdala-label",
+    "category": "neurobiology",
+    "contextTags": ["post_relapse", "mental"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Вербалізація зриву знижує реактивність",
+        "body": "Точний письмовий розбір причини пропуску переводить активність із мигдалеподібного тіла у префронтальну кору. Сором паралізує наступний день; точний факт повертає контроль.",
+        "actionPrompt": "Сформулюйте причину збою одним сухим реченням без самооцінок і визначте єдиний тригер для корекції.",
+        "source": "Афективне маркування"
+      },
+      "en": {
+        "title": "Naming the Slip Calms Amygdala Reactivity",
+        "body": "Writing an objective diagnosis of a missed day shifts activity from the amygdala to the prefrontal cortex. Self-judgment stalls tomorrow; clear observation restores execution.",
+        "actionPrompt": "Write one neutral sentence stating what broke down and pick one trigger to adjust tonight.",
+        "source": "Affect Labeling Research"
+      },
+      "de": {
+        "title": "Sachliche Analyse beruhigt die Amygdala",
+        "body": "Eine nüchterne schriftliche Einordnung eines Verstoßes verlagert Aktivität von der Amygdala in den präfrontalen Kortex. Selbstvorwürfe blockieren den nächsten Tag; klare Fakten geben Kontrolle zurück.",
+        "actionPrompt": "Notieren Sie in einem neutralen Satz den konkreten Auslöser und wählen Sie genau eine Gegenmaßnahme.",
+        "source": "Forschung zu Affect Labeling"
+      }
+    }
+  },
+  {
+    "id": "ins-stoic-dichotomy-control",
+    "category": "stoicism",
+    "contextTags": ["mental", "physical"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Дихотомія контролю у добовому циклі",
+        "body": "Зовнішні обставини, самопочуття та перешкоди не завжди підкоряються плану, але рішення виконати чи зафіксувати межу угоди належить виключно вашій волі.",
+        "actionPrompt": "Відділіть непередбачувану обставину дня від того, що залишається у вашій владі прямо зараз.",
+        "source": "Епіктет · Енхіридіон"
+      },
+      "en": {
+        "title": "The Dichotomy of Control Within a Single Day",
+        "body": "External interruptions, fatigue, and weather sit outside your command, yet the integrity of your daily decision and honest record remains wholly within your grasp.",
+        "actionPrompt": "Separate today's uncontrollable noise from the single concrete standard still in your hands.",
+        "source": "Epictetus · Enchiridion"
+      },
+      "de": {
+        "title": "Dichotomie der Kontrolle im Tageszyklus",
+        "body": "Äußere Störungen, Müdigkeit oder Termine entziehen sich oft Ihrer Macht; doch die bewusste Entscheidung für Handlung oder ehrliche Dokumentation bleibt vollständig Ihre Sache.",
+        "actionPrompt": "Trennen Sie heute unkontrollierbare Störungen von dem einen Schritt, der direkt bei Ihnen liegt.",
+        "source": "Epiktet · Handbüchlein"
+      }
+    }
+  },
+  {
+    "id": "ins-stoic-premeditatio",
+    "category": "stoicism",
+    "contextTags": ["experimental_start", "mental"],
+    "readMinutes": 3,
+    "translations": {
+      "uk": {
+        "title": "Premeditatio Malorum: завчасний захист ритму",
+        "body": "Стійкість зароджується не в момент зриву, а вранці, коли ви заздалегідь передбачаєте втому, пізній вечір чи спокусу відкласти справу та готуєте резервний сценарій.",
+        "actionPrompt": "Оберіть вірогідну перешкоду сьогоднішнього вечора і призначте час виконання до її появи.",
+        "source": "Сенека · Моральні листи"
+      },
+      "en": {
+        "title": "Premeditatio Malorum: Designing Around Friction",
+        "body": "Resilience is built before tension arrives, by calmly anticipating fatigue, late evenings, and scheduling collisions and setting your fallback slot ahead of time.",
+        "actionPrompt": "Name the most likely obstacle this evening and move your execution block before it hits.",
+        "source": "Seneca · Moral Letters"
+      },
+      "de": {
+        "title": "Premeditatio Malorum: Engpässe vorwegnehmen",
+        "body": "Standhaftigkeit entsteht nicht erst in der Krise, sondern beim nüchternen Vorwegnehmen von Müdigkeit, Zeitdruck und Ausweichimpulsen samt festem Ausweichplan.",
+        "actionPrompt": "Benennen Sie das wahrscheinlichste Hindernis heute Abend und verlegen Sie Ihren Start vorab.",
+        "source": "Seneca · Epistulae Morales"
+      }
+    }
+  },
+  {
+    "id": "ins-stoic-marcus-return",
+    "category": "stoicism",
+    "contextTags": ["post_relapse", "physical"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Повернення на лінію без драматизації",
+        "body": "Не відчувайте огиди, не зневірюйтесь і не здавайтеся, якщо не завжди вдається діяти за правилами; коли зірвалися — просто поверніться до дисципліни наступного ж кроку.",
+        "actionPrompt": "Закрийте вчорашній борг фактом і виконайте сьогоднішній мінімум у першій половині вікна.",
+        "source": "Марк Аврелій · Роздуми V.9"
+      },
+      "en": {
+        "title": "Return to the Standard Without Drama",
+        "body": "Do not grow disgusted, discouraged, or quit because consistency dipped once; when knocked off course, return immediately to right action without theatrical guilt.",
+        "actionPrompt": "Close yesterday's account calmly and complete today's baseline early in your window.",
+        "source": "Marcus Aurelius · Meditations V.9"
+      },
+      "de": {
+        "title": "Ohne Drama zur Linie zurückkehren",
+        "body": "Werden Sie nicht mutlos oder zynisch, wenn ein einzelner Tag misslingt; sobald Sie aus dem Takt geraten sind, kehren Sie sofort und ruhig zur Regel zurück.",
+        "actionPrompt": "Schließen Sie den gestrigen Vorfall nüchtern ab und erfüllen Sie das heutige Soll frühzeitig.",
+        "source": "Marc Aurel · Selbstbetrachtungen V.9"
+      }
+    }
+  },
+  {
+    "id": "ins-stoic-amor-fati",
+    "category": "stoicism",
+    "contextTags": ["physical", "mental"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Вага малого вибору щодня",
+        "body": "Видатний характер складається з тихих рішень, які ніхто не аплодує: дотриманої норми, чесної відмітки та поваги до власного підпису в періоди, коли ентузіазм зник.",
+        "actionPrompt": "Перевірте свої активні угоди як обіцянку самому собі через 90 днів.",
+        "source": "Стоїчна етика"
+      },
+      "en": {
+        "title": "The Quiet Weight of Daily Fidelity",
+        "body": "Strong character is forged in unapplauded choices: keeping the baseline, logging truthfully, and honoring your own signature once novelty wears thin.",
+        "actionPrompt": "Review your active agreements today as a commitment witnessed by your 90-day future self.",
+        "source": "Stoic Ethics"
+      },
+      "de": {
+        "title": "Das stille Gewicht täglicher Verlässlichkeit",
+        "body": "Verlässlichkeit entsteht durch unscheinbare Entscheidungen ohne Applaus: Maß einhalten, ehrlich protokollieren und zur eigenen Unterschrift stehen, wenn die Anfangseuphorie vergeht.",
+        "actionPrompt": "Betrachten Sie Ihre aktiven Vereinbarungen heute als Versprechen an Ihr Ich in 90 Tagen.",
+        "source": "Stoische Ethik"
+      }
+    }
+  },
+  {
+    "id": "ins-exec-two-minute-floor",
+    "category": "execution",
+    "contextTags": ["experimental_start", "physical"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Закон непорушного порога входу",
+        "body": "У періоди перевантаження знижуйте не частоту ритму, а обсяг входу до мінімальної робочої одиниці. Збережена ланка у 21-денному циклі важливіша за ідеальний рекорд.",
+        "actionPrompt": "Якщо сьогодні бракує сил — виконайте рівно 100% мінімального порогу замість повної відмови.",
+        "source": "Архітектура виконання"
+      },
+      "en": {
+        "title": "Protect the Cadence Before Scaling Volume",
+        "body": "Under heavy load, protect the scheduled cadence rather than chasing peak output. Keeping continuity across your 21-day cycle compounds faster than sporadic marathons.",
+        "actionPrompt": "If energy is low today, hit your minimum agreed floor cleanly instead of skipping altogether.",
+        "source": "Execution Architecture"
+      },
+      "de": {
+        "title": "Rhythmus vor Spitzenlast schützen",
+        "body": "Bei hoher Belastung wird nicht die Regelmäßigkeit geopfert, sondern auf das vereinbarte Mindestmaß fokussiert. Ein sauber gehaltener Zyklus schlägt seltene Kraftakte.",
+        "actionPrompt": "Wenn heute Energie fehlt, erfüllen Sie konsequent das vereinbarte Minimum statt ganz auszusetzen.",
+        "source": "Umsetzungsarchitektur"
+      }
+    }
+  },
+  {
+    "id": "ins-exec-cinderella-boundary",
+    "category": "execution",
+    "contextTags": ["physical", "mental"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Чітке закриття операційної доби",
+        "body": "Робоче вікно закінчується не випадково, а в конкретний час. Завершення верифікації до межі доби знімає фонову тривогу та оберігає сон від незакритих справ.",
+        "actionPrompt": "Поставте короткий вечірній ритуал звірки за 2 години до завершення вашої доби.",
+        "source": "Операційна дисципліна"
+      },
+      "en": {
+        "title": "Closing the Operational Day Cleanly",
+        "body": "A clear day cutoff protects sleep and clarity. Completing verification comfortably before your day boundary eliminates lingering mental tabs overnight.",
+        "actionPrompt": "Run a two-minute check-in review two hours before your day boundary closes.",
+        "source": "Operational Discipline"
+      },
+      "de": {
+        "title": "Sauberer Tagesabschluss vor der Grenze",
+        "body": "Eine feste Tagesgrenze schützt Fokus und Schlaf. Wer seine Einträge rechtzeitig vor Ablauf schließt, nimmt keine offenen Gedankenschleifen in die Nacht mit.",
+        "actionPrompt": "Planen Sie zwei Stunden vor Ihrem Tageswechsel eine kurze zweiminütige Schlussprüfung ein.",
+        "source": "Operative Disziplin"
+      }
+    }
+  },
+  {
+    "id": "ins-exec-implementation-intention",
+    "category": "execution",
+    "contextTags": ["mental", "experimental_start"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Формула «Якщо X — тоді Y»",
+        "body": "Наміри з прив'язкою до місця та тригера подвоюють імовірність виконання. Коли час і місце визначені наперед, ви не витрачаєте силу волі на перемовини із собою.",
+        "actionPrompt": "Запишіть точний якір у щоденник: після якої звичної дії дня ви відкриваєте практику.",
+        "source": "Поведінкова психологія"
+      },
+      "en": {
+        "title": "Implementation Intentions Remove Negotiation",
+        "body": "Pre-committing the exact trigger and location ('When X occurs, I immediately do Y') cuts daily decision fatigue and removes mid-day bargaining.",
+        "actionPrompt": "Anchor your next session immediately after one fixed daily event you already never skip.",
+        "source": "Behavioral Psychology"
+      },
+      "de": {
+        "title": "Wenn-Dann-Pläne beenden innere Verhandlungen",
+        "body": "Vorab festgelegte Auslöser und Orte (‚Wenn X eintritt, starte ich sofort Y‘) sparen Entscheidungsenergie und verhindern das Aufschieben im Tagesverlauf.",
+        "actionPrompt": "Koppeln Sie Ihre nächste Einheit direkt an eine feste Routine, die Sie ohnehin täglich ausführen.",
+        "source": "Verhaltenspsychologie"
+      }
+    }
+  },
+  {
+    "id": "ins-exec-quantitative-honesty",
+    "category": "execution",
+    "contextTags": ["physical"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Правдива метрика як компас прогресу",
+        "body": "Перебільшені показники руйнують довіру до власного журналу, а заниження темпу під час перевантаження дає точну карту для адаптації додатковою угодою.",
+        "actionPrompt": "Порівняйте факт останніх 7 днів із планом: чи відповідає обсяг реальному ресурсу?",
+        "source": "Кількісна верифікація"
+      },
+      "en": {
+        "title": "Truthful Volume Over Vanity Numbers",
+        "body": "Inflated numbers erode trust in your own ledger, whereas accurate logs—even partial ones—give you clean signal when calibrating load through amendments.",
+        "actionPrompt": "Review your 7-day actual output against target and verify the load fits your real capacity.",
+        "source": "Quantitative Calibration"
+      },
+      "de": {
+        "title": "Ehrliche Messwerte statt Schönfärberei",
+        "body": "Geschönte Zahlen zerstören das Vertrauen ins eigene Protokoll, während präzise Werte—auch Teil-Erfüllungen—verlässliche Signale für spätere Anpassungen liefern.",
+        "actionPrompt": "Vergleichen Sie die Ist-Werte der letzten 7 Tage mit dem Ziel und prüfen Sie die Belastbarkeit.",
+        "source": "Quantitative Kalibrierung"
+      }
+    }
+  },
+  {
+    "id": "ins-rec-never-miss-twice",
+    "category": "recovery",
+    "contextTags": ["post_relapse", "physical", "mental"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Правило «Не пропускати двічі поспіль»",
+        "body": "Один пропуск — статистичний шум або наслідок форс-мажору; два пропуски поспіль запускають нову звичку уникання. Ваша ціль після збою — максимально короткий час відновлення.",
+        "actionPrompt": "Зробіть сьогоднішній контрольний крок пріоритетом №1 — час відновлення в 1 день зберігає систему.",
+        "source": "Математика стійкості"
+      },
+      "en": {
+        "title": "The Never-Miss-Twice Recovery Horizon",
+        "body": "A single miss is an isolated event; consecutive misses begin a competing pattern. After any breach, shrinking Recovery Time back to 1 cycle protects long-term consistency.",
+        "actionPrompt": "Make today's recovery check-in your #1 non-negotiable so recovery stays at a single cycle.",
+        "source": "Consistency Dynamics"
+      },
+      "de": {
+        "title": "Die Regel: Niemals zweimal hintereinander aussetzen",
+        "body": "Ein einzelner Aussetzer ist ein Ausreißer; zwei in Folge begründen ein neues Gegenmuster. Nach jedem Verstoß zählt vor allem eine möglichst kurze Erholungszeit.",
+        "actionPrompt": "Machen Sie die heutige Rückkehr zur Übung zur obersten Priorität, um bei 1 Tag Recovery zu bleiben.",
+        "source": "Konsistenzdynamik"
+      }
+    }
+  },
+  {
+    "id": "ins-rec-planned-exemption",
+    "category": "recovery",
+    "contextTags": ["physical", "post_relapse"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Заморозка — це стратегія, а не слабкість",
+        "body": "Хвороба, травма чи екстрене відрядження вимагають легального статусу Exempt. Свідоме призупинення береже серію та чесність журналу замість накопичення фіктивних порушень.",
+        "actionPrompt": "Оцініть свій поточний фізичний ресурс: відновлення у межах правил посилює довгу дистанцію.",
+        "source": "Сталий темп"
+      },
+      "en": {
+        "title": "Planned Freeze Protects Long-Horizon Honesty",
+        "body": "Illness, injury, or acute disruption warrant an explicit Exempt pause rather than silent decay. Protecting signal quality keeps your consistency metrics honest over 90+ days.",
+        "actionPrompt": "Check your physical baseline honestly: lawful recovery preserves endurance across months.",
+        "source": "Sustainable Pacing"
+      },
+      "de": {
+        "title": "Geplantes Einfrieren schützt ehrliche Langzeitdaten",
+        "body": "Krankheit, Verletzung oder akute Ausnahmen rechtfertigen eine bewusste Exempt-Pause statt stiller Brüche. So bleiben Beständigkeitswerte über 90 Tage hinweg aussagekräftig.",
+        "actionPrompt": "Prüfen Sie Ihre aktuelle Belastbarkeit ehrlich: geordnete Erholung sichert den Langstreckenkurs.",
+        "source": "Nachhaltiges Pacing"
+      }
+    }
+  },
+  {
+    "id": "ins-rec-cortisol-reset",
+    "category": "recovery",
+    "contextTags": ["mental", "post_relapse"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Зниження напруги після періоду провалів",
+        "body": "Надлишок самокритики підвищує рівень кортизолу та виснажує виконавчі функції. Коротка фізіологічна пауза (довгий видих, 10 хв ходьби) швидше повертає ясність, ніж самобичування.",
+        "actionPrompt": "Перед відновленням роботи зробіть 3 цикли подвійного вдиху й довгого видиху.",
+        "source": "Автономна регуляція"
+      },
+      "en": {
+        "title": "Downregulating Stress After a Breach",
+        "body": "Harsh rumination spikes cortisol and drains executive control. A brief autonomic reset—slow double-inhales with extended exhales or a short walk—restores focus faster than guilt.",
+        "actionPrompt": "Before starting your recovery block, take three physiological sighs to clear mental tension.",
+        "source": "Autonomic Regulation"
+      },
+      "de": {
+        "title": "Stressabbau nach einer Unterbrechung",
+        "body": "Endloses Grübeln treibt Cortisol nach oben und schwächt exekutive Kontrolle. Ein kurzes autonomes Zurücksetzen—verlängerte Ausatmung oder kurzes Gehen—stellt Klarheit schneller her als Reue.",
+        "actionPrompt": "Nehmen Sie vor Ihrer nächsten Einheit drei ruhige Doppel-Atemzüge mit langem Ausatmen.",
+        "source": "Autonome Regulation"
+      }
+    }
+  },
+  {
+    "id": "ins-rec-sleep-consolidation",
+    "category": "recovery",
+    "contextTags": ["physical", "mental"],
+    "readMinutes": 2,
+    "translations": {
+      "uk": {
+        "title": "Консолідація дисципліни під час сну",
+        "body": "Саме під час глибокого сну мозок фіксує навички дня та відновлює чутливість рецепторів дофаміну. Захист сну — це невидимий фундамент завтрашніх 100%.",
+        "actionPrompt": "Зафіксуйте час завершення екранів за 45 хвилин до сну для збереження завтрашньої ясності.",
+        "source": "Фізіологія сну"
+      },
+      "en": {
+        "title": "Sleep Consolidates Today's Behavioral Gains",
+        "body": "Deep sleep stabilizes new neural habits and restores dopamine receptor sensitivity for tomorrow. Protecting your sleep boundary is the invisible foundation of 90-day consistency.",
+        "actionPrompt": "Set a firm screen cutoff 45 minutes before sleep to protect tomorrow's clarity.",
+        "source": "Sleep Physiology"
+      },
+      "de": {
+        "title": "Schlaf festigt die Fortschritte des Tages",
+        "body": "Im Tiefschlaf stabilisiert das Gehirn neue Routinen und regeneriert die Dopamin-Empfindlichkeit für morgen. Schlafschutz ist das unsichtbare Fundament Ihrer 90-Tage-Beständigkeit.",
+        "actionPrompt": "Legen Sie 45 Minuten vor dem Schlaf eine feste Bildschirmgrenze für klare Energie morgen fest.",
+        "source": "Schlafphysiologie"
+      }
+    }
+  }
+]

@@ -1,22 +1,20 @@
 /**
- * Service Worker for Project Atlas PWA (v14)
- * - Cache namespaces: `atlas-static-v14`, `atlas-api-v6`, `atlas-meta-v1`
+ * Service Worker for Project Atlas PWA (v6)
+ * - Cache namespaces: `atlas-static-v6`, `atlas-api-v6`, `atlas-meta-v1`
  * - Controlled updates via `SKIP_WAITING` + UpdateToast UI
- * - Network-First Navigation (`./index.html`) with 2500ms AbortController timeout ("lie-fi" protection) + Cache-First Static Assets
- * - Bypass for Google OAuth endpoints (`AUTH_BYPASS_HOSTS`) and non-GET mutations
+ * - Pre-cached App Shell, Network-First SPA navigation & Drive reads, SWR assets
+ * - Bypass for OAuth/Firebase Auth endpoints and non-GET mutations
  * - Chromium Background Sync (`sync-offline-mutations`)
- * - Web Periodic Background Sync (`atlas-business-day-audit`) backed by `AtlasOfflineDB` (Dexie v6 / native IDB v60)
+ * - Web Periodic Background Sync (`atlas-business-day-audit`) backed by `AtlasOfflineDB` (Dexie v4)
  * - Push Notification & notification click focus handling
  */
 
-const STATIC_CACHE_NAME = 'atlas-static-v14';
+const STATIC_CACHE_NAME = 'atlas-static-v6';
 const API_CACHE_NAME = 'atlas-api-v6';
 const META_CACHE_NAME = 'atlas-meta-v1';
 
-const NAVIGATION_NETWORK_TIMEOUT_MS = 2500;
-
 const ATLAS_IDB_NAME = 'AtlasOfflineDB';
-const ATLAS_IDB_SCHEMA_VERSION = 6; // Dexie v6 stores native IDB version = 60
+const ATLAS_IDB_SCHEMA_VERSION = 4; // Dexie v4 stores native IDB version = 40
 
 const SW_CONFIG_REQUEST = '/__atlas_sw_config__';
 const SW_AUDIT_STATE_REQUEST = '/__atlas_periodic_audit__';
@@ -27,66 +25,23 @@ const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './manifest.json?v=12',
   './logo.jpg',
   './logo.svg',
   './icon.svg',
-  './icon.svg?v=12',
-  './apple-touch-icon.png',
-  './apple-touch-icon.png?v=12',
-  './pwa-192x192.png',
-  './pwa-192x192.png?v=12',
-  './pwa-512x512.png',
-  './pwa-512x512.png?v=12'
-];
-
-// Populated automatically by Vite build (`atlasSwPrecachePlugin`) with hashed `./assets/*.js`, `./assets/*.css` & `./assets/*.woff2` font bundles
-const GENERATED_BUILD_ASSETS = [
-  "./apple-touch-icon.png",
-  "./assets/BackupSelfTestModal-DpDru6vo.js",
-  "./assets/CrisisFreezeModal-CP5k2gJu.js",
-  "./assets/E2EEUnlockModal-DFVjSxq5.js",
-  "./assets/FrictionLockModal-DiyH9hIe.js",
-  "./assets/OneDayGraceModal-Blm0v8a_.js",
-  "./assets/PinModal-D0epxCPr.js",
-  "./assets/QuickInsightModal-C-va7Y6a.js",
-  "./assets/SupplementaryAgreementModal-BA4GUhJj.js",
-  "./assets/SupportModal-r0rHBHhA.js",
-  "./assets/aistudio/_________________1__26d2c763.jpg",
-  "./assets/aistudio/apple-touch-icon_2af2d171.png",
-  "./assets/aistudio/pwa-192x192_9e3f2dd3.png",
-  "./assets/aistudio/pwa-512x512_32cf502e.png",
-  "./assets/crypto.worker-iYUVc-QK.js",
-  "./assets/index-aFMRzJd7.js",
-  "./assets/index-hJZXlflC.css",
-  "./assets/index.es-KawyLpwM.js",
-  "./assets/jetbrains-mono-cyrillic-Buze_B52.woff2",
-  "./assets/jetbrains-mono-greek-D3oMJlXt.woff2",
-  "./assets/jetbrains-mono-latin-6fWv1k7M.woff2",
-  "./assets/jetbrains-mono-latin-ext-DIC32ArD.woff2",
-  "./assets/jetbrains-mono-vietnamese-BehTv68k.woff2",
-  "./assets/logo-BsJHn19y.jpg",
-  "./assets/plus-jakarta-sans-latin-eXO_dkmS.woff2",
-  "./assets/plus-jakarta-sans-latin-ext-DmpS2jIq.woff2",
-  "./assets/plus-jakarta-sans-vietnamese-qRpaaN48.woff2",
-  "./assets/purify.es-DVnfmSz6.js",
-  "./icon.svg",
-  "./index.html",
-  "./logo.jpg",
-  "./logo.svg",
-  "./manifest.json",
-  "./pwa-192x192.png",
-  "./pwa-512x512.png"
+  './apple-touch-icon.png'
 ];
 
 const MAX_API_ENTRIES = 50;
-const MAX_STATIC_ENTRIES = 200;
+const MAX_STATIC_ENTRIES = 80;
 const MAX_OPAQUE_ENTRIES = 15;
 
 const AUTH_BYPASS_HOSTS = [
   'accounts.google.com',
   'apis.google.com',
-  'oauth2.googleapis.com'
+  'oauth2.googleapis.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'firebaseinstallations.googleapis.com'
 ];
 
 const EMPTY_ROLLOVER_SUMMARY = Object.freeze({
@@ -96,84 +51,15 @@ const EMPTY_ROLLOVER_SUMMARY = Object.freeze({
 });
 
 // ----------------------------------------------------------------------------
-// 1. Lifecycle Management (Controlled Updates & Guaranteed Precaching)
+// 1. Lifecycle Management (Controlled Updates)
 // ----------------------------------------------------------------------------
 
-function extractShellAssetUrls(htmlText) {
-  if (!htmlText || typeof htmlText !== 'string') return [];
-  const urls = new Set();
-  const attrRegex = /(?:src|href)=["']([^"']+)["']/gi;
-  let match;
-  while ((match = attrRegex.exec(htmlText)) !== null) {
-    const raw = (match[1] || '').trim();
-    if (!raw || raw.startsWith('#') || raw.startsWith('data:') || raw.startsWith('javascript:')) {
-      continue;
-    }
-    try {
-      const resolved = new URL(raw, self.registration.scope);
-      if (
-        resolved.origin === self.location.origin &&
-        !resolved.pathname.toLowerCase().endsWith('.zip') &&
-        /\.(js|mjs|css|json|svg|png|jpg|jpeg|webp|woff2|woff)$/i.test(resolved.pathname)
-      ) {
-        urls.add(resolved.href);
-      }
-    } catch {
-      // Ignore malformed URL attributes
-    }
-  }
-  return Array.from(urls);
-}
-
-async function precacheStaticBundle() {
-  const cache = await caches.open(STATIC_CACHE_NAME);
-  const candidateUrls = new Set(
-    [...STATIC_ASSETS, ...GENERATED_BUILD_ASSETS].map((asset) => resolveScopedUrl(asset))
-  );
-
-  // Discover any local JS/CSS bundles referenced by index.html if build list is empty (e.g. dev mode)
-  try {
-    const indexUrl = resolveScopedUrl('./index.html');
-    const indexResponse = await fetch(new Request(indexUrl, { cache: 'reload' }));
-    if (indexResponse && indexResponse.ok) {
-      const htmlClone = indexResponse.clone();
-      await cache.put(indexUrl, indexResponse);
-      const htmlText = await htmlClone.text();
-      for (const discoveredUrl of extractShellAssetUrls(htmlText)) {
-        candidateUrls.add(discoveredUrl);
-      }
-    }
-  } catch {
-    // Offline during SW install attempt; rely on existing/remaining precache entries
-  }
-
-  const criticalSet = new Set([
-    resolveScopedUrl('./'),
-    resolveScopedUrl('./index.html'),
-    resolveScopedUrl('./manifest.json'),
-    resolveScopedUrl('./manifest.json?v=12'),
-    ...GENERATED_BUILD_ASSETS.map((asset) => resolveScopedUrl(asset))
-  ]);
-
-  await Promise.all(
-    Array.from(candidateUrls).map(async (url) => {
-      try {
-        const req = new Request(url, { cache: 'reload' });
-        const response = await fetch(req);
-        if (response && (response.ok || response.status === 0)) {
-          await cache.put(url, response);
-        }
-      } catch (err) {
-        if (criticalSet.has(url)) {
-          console.warn('[SW v14] Critical precache warning for', url, err);
-        }
-      }
-    })
-  );
-}
-
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheStaticBundle());
+  event.waitUntil(
+    caches
+      .open(STATIC_CACHE_NAME)
+      .then((cache) => cache.addAll(STATIC_ASSETS.map(resolveScopedUrl)))
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -185,10 +71,9 @@ self.addEventListener('activate', (event) => {
           cacheNames
             .filter(
               (name) =>
-                name === 'atlas-static-v13' ||
-                (name !== STATIC_CACHE_NAME &&
-                  name !== API_CACHE_NAME &&
-                  name !== META_CACHE_NAME)
+                name !== STATIC_CACHE_NAME &&
+                name !== API_CACHE_NAME &&
+                name !== META_CACHE_NAME
             )
             .map((name) => caches.delete(name))
         )
@@ -201,10 +86,7 @@ self.addEventListener('message', (event) => {
   if (!event.data || typeof event.data !== 'object') return;
 
   if (event.data.type === 'SKIP_WAITING') {
-    const skipResult = self.skipWaiting();
-    if (typeof event.waitUntil === 'function' && skipResult && typeof skipResult.then === 'function') {
-      event.waitUntil(skipResult);
-    }
+    self.skipWaiting();
     return;
   }
 
@@ -364,11 +246,7 @@ async function resolveExistingAtlasDbVersion() {
       if (!match || !match.version) {
         return false; // Database does not exist yet; do not create an empty placeholder
       }
-      const existingVersion = Number(match.version) || 0;
-      const expectedNativeVersion = ATLAS_IDB_SCHEMA_VERSION * 10; // Dexie v6 -> 60
-      return existingVersion > 0 && existingVersion < expectedNativeVersion
-        ? existingVersion
-        : Math.max(expectedNativeVersion, existingVersion);
+      return Math.max(ATLAS_IDB_SCHEMA_VERSION * 10, Number(match.version) || 0);
     } catch {
       return undefined; // Fall through to safe open without explicit version
     }
@@ -407,9 +285,9 @@ async function inspectIndexedDbRollover(businessDate) {
       return;
     }
 
-    // Strictly abort any accidental DB creation or schema upgrade from inside Service Worker
-    request.onupgradeneeded = () => {
-      if (request.transaction) {
+    // Never allow Service Worker to initialize or mutate an uncreated database schema
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion === 0 && request.transaction) {
         try {
           request.transaction.abort();
         } catch {
@@ -429,7 +307,7 @@ async function inspectIndexedDbRollover(businessDate) {
     request.onsuccess = () => {
       const db = request.result;
       try {
-        // Dexie v6 (`AtlasOfflineDB` native v60) uses `contracts` & `execution_logs`; keep alias fallback
+        // Dexie v4 (`AtlasOfflineDB`) uses `contracts` & `execution_logs`; keep alias fallback for safety
         const contractsStoreName = db.objectStoreNames.contains('contracts')
           ? 'contracts'
           : db.objectStoreNames.contains('agreements')
@@ -451,26 +329,6 @@ async function inspectIndexedDbRollover(businessDate) {
         const contractsReq = tx.objectStore(contractsStoreName).getAll();
         const logsReq = tx.objectStore(logsStoreName).getAll();
 
-        const isContractScheduledForDatePure = (contract, targetDateStr) => {
-          const cadence = contract && contract.cadence ? contract.cadence : 'daily';
-          const targetNorm = normalizeDatePure(targetDateStr);
-          const anchorNorm = normalizeDatePure(
-            (contract && contract.anchorDate) || (contract && contract.created_at) || ''
-          );
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(targetNorm)) return false;
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(anchorNorm)) return cadence === 'daily';
-          const tParts = targetNorm.split('-').map(Number);
-          const aParts = anchorNorm.split('-').map(Number);
-          const tMs = Date.UTC(tParts[0], tParts[1] - 1, tParts[2]);
-          const aMs = Date.UTC(aParts[0], aParts[1] - 1, aParts[2]);
-          const diffDays = Math.floor((tMs - aMs) / 86400000);
-          if (diffDays < 0) return false;
-          if (cadence === 'every_2_days') return diffDays % 2 === 0;
-          if (cadence === 'every_4_days') return diffDays % 4 === 0;
-          if (cadence === 'weekly') return diffDays % 7 === 0;
-          return true;
-        };
-
         tx.oncomplete = () => {
           const contracts = Array.isArray(contractsReq.result) ? contractsReq.result : [];
           const logs = Array.isArray(logsReq.result) ? logsReq.result : [];
@@ -489,17 +347,13 @@ async function inspectIndexedDbRollover(businessDate) {
           let pendingTodayCount = 0;
 
           for (const contract of activeContracts) {
-            const createdDate = normalizeDatePure(contract.anchorDate || contract.created_at);
-            if (
-              isContractScheduledForDatePure(contract, businessDate) &&
-              !logsByContractDate.has(`${contract.contract_id}::${businessDate}`)
-            ) {
+            const createdDate = normalizeDatePure(contract.created_at);
+            if (!logsByContractDate.has(`${contract.contract_id}::${businessDate}`)) {
               pendingTodayCount += 1;
             }
             if (
               createdDate &&
               createdDate <= yesterdayStr &&
-              isContractScheduledForDatePure(contract, yesterdayStr) &&
               !logsByContractDate.has(`${contract.contract_id}::${yesterdayStr}`)
             ) {
               missedYesterdayCount += 1;
@@ -593,155 +447,24 @@ async function runPeriodicBusinessDayAudit() {
 // 3. Cache Pruning Helpers
 // ----------------------------------------------------------------------------
 
-function isProtectedStaticUrl(urlString) {
-  try {
-    const u = new URL(urlString);
-    if (u.origin !== self.location.origin) return false;
-    return [...STATIC_ASSETS, ...GENERATED_BUILD_ASSETS].some(
-      (asset) => resolveScopedUrl(asset) === urlString
-    );
-  } catch {
-    return false;
-  }
-}
-
 async function trimCache(cacheName, maxItems) {
   try {
     const cache = await caches.open(cacheName);
     const keys = await cache.keys();
     if (keys.length > maxItems) {
-      let remainingToDelete = keys.length - maxItems;
-      for (let i = 0; i < keys.length && remainingToDelete > 0; i++) {
-        if (cacheName === STATIC_CACHE_NAME && isProtectedStaticUrl(keys[i].url)) {
-          continue;
-        }
+      const itemsToDelete = keys.length - maxItems;
+      for (let i = 0; i < itemsToDelete; i++) {
         await cache.delete(keys[i]);
-        remainingToDelete -= 1;
       }
     }
   } catch (err) {
-    console.warn('[SW v14] trimCache warning:', err);
+    console.warn('[SW v6] trimCache warning:', err);
   }
 }
 
 // ----------------------------------------------------------------------------
-// 4. Fetch Strategies (Network-First + 2.5s Timeout for Navigation; Cache-First Static)
+// 4. Fetch Strategies
 // ----------------------------------------------------------------------------
-
-async function getCachedAppShell() {
-  const indexShellUrl = resolveScopedUrl('./index.html');
-  const rootShellUrl = resolveScopedUrl('./');
-  try {
-    const staticCache = await caches.open(STATIC_CACHE_NAME);
-    const cachedIndex = await staticCache.match(indexShellUrl, {
-      ignoreSearch: true,
-      ignoreVary: true
-    });
-    if (cachedIndex) return cachedIndex;
-    const cachedRoot = await staticCache.match(rootShellUrl, {
-      ignoreSearch: true,
-      ignoreVary: true
-    });
-    if (cachedRoot) return cachedRoot;
-  } catch {
-    // Fallback to global cache match below
-  }
-  const anyIndex = await caches.match(indexShellUrl, { ignoreSearch: true, ignoreVary: true });
-  if (anyIndex) return anyIndex;
-  return caches.match(rootShellUrl, { ignoreSearch: true, ignoreVary: true });
-}
-
-async function matchStaticAssetFromCache(request) {
-  try {
-    const staticCache = await caches.open(STATIC_CACHE_NAME);
-    const exactMatch = await staticCache.match(request);
-    if (exactMatch) return exactMatch;
-    const relaxedMatch = await staticCache.match(request, {
-      ignoreSearch: true,
-      ignoreVary: true
-    });
-    if (relaxedMatch) return relaxedMatch;
-  } catch {
-    // Fallback to global caches.match
-  }
-  const globalExact = await caches.match(request);
-  if (globalExact) return globalExact;
-  return caches.match(request, { ignoreSearch: true, ignoreVary: true });
-}
-
-async function handleNavigationNetworkFirst(event) {
-  const indexShellUrl = resolveScopedUrl('./index.html');
-  const isOffline =
-    typeof self !== 'undefined' &&
-    self.navigator &&
-    self.navigator.onLine === false;
-
-  if (isOffline) {
-    return (await getCachedAppShell()) || Response.error();
-  }
-
-  const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  let timeoutId = null;
-  let timedOut = false;
-
-  const timeoutPromise = new Promise((_, reject) => {
-    timeoutId = setTimeout(() => {
-      timedOut = true;
-      if (controller) {
-        try {
-          controller.abort();
-        } catch {
-          // Ignore abort failures in constrained runtimes
-        }
-      }
-      reject(new Error('NAVIGATION_NETWORK_TIMEOUT'));
-    }, NAVIGATION_NETWORK_TIMEOUT_MS);
-  });
-
-  const fetchPromise = (
-    controller
-      ? fetch(event.request, { signal: controller.signal })
-      : fetch(event.request)
-  );
-  // Prevent unhandled rejection if timeout settles Promise.race before fetch rejects
-  fetchPromise.catch(() => undefined);
-
-  try {
-    const networkResponse = await Promise.race([fetchPromise, timeoutPromise]);
-    if (timeoutId !== null) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
-
-    if (!timedOut && networkResponse && networkResponse.ok && networkResponse.status === 200) {
-      const responseClone = networkResponse.clone();
-      const cacheUpdatePromise = caches
-        .open(STATIC_CACHE_NAME)
-        .then((cache) => cache.put(indexShellUrl, responseClone))
-        .catch(() => undefined);
-
-      if (typeof event.waitUntil === 'function') {
-        event.waitUntil(cacheUpdatePromise);
-      } else {
-        await cacheUpdatePromise;
-      }
-      return networkResponse;
-    }
-
-    if (networkResponse && networkResponse.type === 'opaqueredirect') {
-      return networkResponse;
-    }
-
-    const cachedFallback = await getCachedAppShell();
-    return cachedFallback || networkResponse || Response.error();
-  } catch {
-    if (timeoutId !== null) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
-    return (await getCachedAppShell()) || Response.error();
-  }
-}
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
@@ -749,19 +472,27 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Never intercept Google OAuth endpoints
+  // Never intercept Firebase Auth or Google OAuth endpoints
   if (AUTH_BYPASS_HOSTS.some((host) => url.hostname.includes(host))) {
     return;
   }
 
-  // Never intercept downloadable archive files (.zip)
-  if (url.pathname.toLowerCase().endsWith('.zip')) {
-    return;
-  }
-
-  // A. SPA Navigation: Network-First with 2500ms AbortController timeout ("lie-fi" protection) -> offline `./index.html` fallback
-  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
-    event.respondWith(handleNavigationNetworkFirst(event));
+  // A. SPA Navigation: Network-First with pre-cached scoped index.html fallback
+  if (event.request.mode === 'navigate') {
+    const indexShellUrl = resolveScopedUrl('./index.html');
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(STATIC_CACHE_NAME).then((cache) => {
+              void cache.put(indexShellUrl, clone);
+            });
+          }
+          return response;
+        })
+        .catch(() => caches.match(indexShellUrl))
+    );
     return;
   }
 
@@ -781,49 +512,29 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(async () => {
-          const cached = await caches.match(event.request, { ignoreVary: true });
-          return (
-            cached ||
-            new Response(JSON.stringify({ error: 'OFFLINE' }), {
-              status: 503,
-              headers: { 'Content-Type': 'application/json' }
-            })
-          );
-        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
 
-  // C. Static Assets & App Shell Bundles: Cache-First with Network Fallback (`atlas-static-v14`)
+  // C. Static Assets & App Shell: Stale-While-Revalidate
   event.respondWith(
-    (async () => {
-      const cachedResponse = await matchStaticAssetFromCache(event.request);
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request)
+        .then((networkResponse) => {
+          const isValidStatus = networkResponse.status === 200 || networkResponse.status === 0;
+          if (networkResponse && isValidStatus) {
+            caches.open(STATIC_CACHE_NAME).then(async (cache) => {
+              await cache.put(event.request, networkResponse.clone());
+              await trimCache(STATIC_CACHE_NAME, MAX_STATIC_ENTRIES);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => cachedResponse);
 
-      try {
-        const networkResponse = await fetch(event.request);
-        const isValidStatus = networkResponse.status === 200 || networkResponse.status === 0;
-        if (networkResponse && isValidStatus) {
-          const clone = networkResponse.clone();
-          event.waitUntil(
-            caches
-              .open(STATIC_CACHE_NAME)
-              .then(async (cache) => {
-                await cache.put(event.request, clone);
-                await trimCache(STATIC_CACHE_NAME, MAX_STATIC_ENTRIES);
-              })
-              .catch(() => undefined)
-          );
-        }
-        return networkResponse;
-      } catch {
-        const fallback = await matchStaticAssetFromCache(event.request);
-        return fallback || Response.error();
-      }
-    })()
+      return cachedResponse || fetchPromise;
+    })
   );
 });
 
